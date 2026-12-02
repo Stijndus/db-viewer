@@ -1,0 +1,175 @@
+<div class="pl ds">
+  <div class="um-bar">
+    <h2 class="um-title">Zoeken in database</h2>
+  </div>
+  <form class="ds-form" (submit)="$event.preventDefault(); search()">
+    <label class="ds-field">
+      <span class="small muted">Database</span>
+      <select
+        class="input input-sm"
+        [value]="database()"
+        [disabled]="running()"
+        (change)="database.set($any($event.target).value)"
+      >
+        @for (d of databases(); track d) {
+          <option [value]="d" [selected]="d === database()">{{ d }}</option>
+        }
+      </select>
+    </label>
+    <label class="ds-field">
+      <span class="small muted">Waarde</span>
+      <span class="ds-term">
+        <select
+          class="input input-sm ds-match"
+          aria-label="Hoe de waarde moet overeenkomen"
+          [disabled]="running()"
+          (change)="match.set($any($event.target).value)"
+        >
+          @for (m of matches; track m.match) {
+            <option [value]="m.match" [selected]="m.match === match()">{{ m.label }}</option>
+          }
+        </select>
+        <input
+          #termEl
+          class="input input-sm ds-input"
+          type="search"
+          placeholder="bijv. een e-mailadres of ordernummer"
+          spellcheck="false"
+          [value]="term()"
+          [disabled]="running()"
+          (input)="term.set($any($event.target).value)"
+          (keydown)="onKey($event)"
+        />
+      </span>
+    </label>
+    <label class="check small ds-all" title="Getallen en datums worden als tekst vergeleken">
+      <input type="checkbox" [checked]="all()" [disabled]="running()" (change)="all.set(!all())" />
+      Ook getallen en datums
+    </label>
+    @if (running()) {
+      <button type="button" class="btn btn-secondary btn-sm" (click)="cancel()">Stoppen</button>
+    } @else {
+      <button type="submit" class="btn btn-primary btn-sm" [disabled]="!term() || !database()">
+        Zoeken
+      </button>
+    }
+  </form>
+
+  <div class="ds-body">
+    @if (error(); as e) {
+      <div class="banner banner-error" role="alert">
+        <strong>{{ e.message }}</strong>
+        @if (e.hint) {
+          <span class="small">{{ e.hint }}</span>
+        }
+      </div>
+    }
+    @if (progress(); as p) {
+      <div class="ds-progress" role="status">
+        <progress [max]="p.total || 1" [value]="p.done"></progress>
+        <span class="small muted">
+          @if (p.total) {
+            {{ p.done }} van {{ p.total }} tabellen · {{ p.table }}
+          } @else {
+            Tabellen ophalen…
+          }
+        </span>
+      </div>
+    }
+    @if (searched(); as s) {
+      @if (!running()) {
+        <p class="small muted ds-summary" role="status">
+          @if (hits().length) {
+            {{ hits().length }} {{ hits().length === 1 ? 'tabel' : 'tabellen' }} met
+            {{ totalRows() }} {{ totalRows() === 1 ? 'rij' : 'rijen' }} waarvan een kolom
+          } @else {
+            Geen rijen waarvan een kolom
+          }
+          {{ matchLabel(s.match) }} "{{ s.term }}" in {{ s.database }} ({{ s.tables }}
+          {{ s.tables === 1 ? 'tabel' : 'tabellen' }} doorzocht, {{ seconds(s.ms) }}).
+          @if (s.stopped) {
+            <strong>Gestopt</strong> voordat alle tabellen doorzocht waren.
+          }
+          @if (s.skipped) {
+            {{ s.skipped }} {{ s.skipped === 1 ? 'tabel heeft' : 'tabellen hebben' }} geen kolommen
+            om te doorzoeken{{ all() ? '' : '; vink "Ook getallen en datums" aan voor meer' }}.
+          }
+        </p>
+      }
+      @if (hits().length) {
+        <div class="pl-table-wrap">
+          <table class="pl-table ds-table">
+            <thead>
+              <tr>
+                <th>Tabel</th>
+                <th>Kolom</th>
+                <th class="num">Rijen</th>
+                <th><span class="visually-hidden">Openen</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of hits(); track h.table) {
+                @if (h.columns.length > 1) {
+                  <tr class="ds-table-row" (dblclick)="open(h.table, columnNames(h))">
+                    <td class="mono">{{ h.table }}</td>
+                    <td class="muted">alle kolommen</td>
+                    <td class="num">{{ h.total }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="link-btn small"
+                        [attr.aria-label]="'Open alle treffers in ' + h.table"
+                        (click)="open(h.table, columnNames(h))"
+                      >
+                        Openen
+                      </button>
+                    </td>
+                  </tr>
+                }
+                @for (c of h.columns; track c.column) {
+                  <tr (dblclick)="open(h.table, [c.column])">
+                    <td class="mono">{{ h.columns.length > 1 ? '' : h.table }}</td>
+                    <td class="mono">{{ c.column }}</td>
+                    <td class="num">{{ c.count }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="link-btn small"
+                        [attr.aria-label]="'Open ' + h.table + ', gefilterd op ' + c.column"
+                        (click)="open(h.table, [c.column])"
+                      >
+                        Openen
+                      </button>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (failed().length) {
+        <details class="ds-failed">
+          <summary class="small err-text">
+            {{ failed().length }}
+            {{ failed().length === 1 ? 'tabel kon' : 'tabellen konden' }} niet doorzocht worden
+          </summary>
+          <ul class="small">
+            @for (f of failed(); track f.table) {
+              <li>
+                <span class="mono">{{ f.table }}</span
+                >: {{ f.message }}
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    } @else if (!progress()) {
+      <p class="muted small ds-summary">
+        Zoekt in alle tabellen van de database naar rijen met deze waarde, en telt per kolom hoeveel
+        er zijn. Met <strong>Openen</strong> zie je die rijen, gefilterd op die kolom. Het zoeken
+        leest alleen; grote databases kunnen even duren, en je kunt altijd stoppen.
+      </p>
+    }
+  </div>
+</div>

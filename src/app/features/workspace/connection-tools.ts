@@ -21,6 +21,12 @@ export class ConnectionTools {
   /** SQLite has no users. */
   protected readonly hasUsers = computed(() => hasUsers(this.connection().type));
 
+  /** Search the database of the table in view, else the last one searched. */
+  protected searchDatabase(): void {
+    const tab = this.ws.active();
+    this.ws.openSearch(this.connection().id, tab?.kind === 'table' ? tab.database : undefined);
+  }
+
   /** Into the table of the active tab, when that is a table. */
   protected openDataImport(): void {
     const tab = this.ws.active();

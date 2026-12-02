@@ -56,7 +56,7 @@ export function isComplete(f: ColumnFilter): boolean {
 }
 
 /** The column as text, for LIKE: PostgreSQL and SQL Server only compare text with LIKE. */
-function asText(col: string, dialect: DbType): string {
+export function asText(col: string, dialect: DbType): string {
   if (dialect === 'postgres') return `CAST(${col} AS TEXT)`;
   if (dialect === 'mssql') return `CAST(${col} AS NVARCHAR(MAX))`;
   return col;
@@ -68,7 +68,7 @@ function like(dialect: DbType, not: boolean): string {
   return not ? `NOT ${op}` : op;
 }
 
-function likePattern(value: string, before: string, after: string, dialect: DbType): string {
+export function likePattern(value: string, before: string, after: string, dialect: DbType): string {
   const escaped = value.replace(/[\\%_[]/g, (c) =>
     c === '[' && dialect !== 'mssql' ? c : `\\${c}`,
   );

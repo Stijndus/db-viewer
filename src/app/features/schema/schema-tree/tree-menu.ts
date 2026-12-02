@@ -94,6 +94,10 @@ export class TreeMenu {
         run: () => this.ws.newSql(conn.id, { database }),
       },
       { label: 'ER-diagram', run: () => this.ws.openDiagram(conn.id, database) },
+      {
+        label: `Zoeken in deze ${container}…`,
+        run: () => this.ws.openSearch(conn.id, database),
+      },
       ...(conn.readOnly
         ? []
         : [

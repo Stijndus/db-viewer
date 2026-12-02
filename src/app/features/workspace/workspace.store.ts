@@ -10,7 +10,8 @@ export type WorkspaceTab =
   | { id: string; kind: 'sql' }
   | { id: string; kind: 'diagram'; database: string }
   | { id: string; kind: 'users' }
-  | { id: string; kind: 'processes' };
+  | { id: string; kind: 'processes' }
+  | { id: string; kind: 'search' };
 
 interface Saved {
   tabs: WorkspaceTab[];
@@ -122,6 +123,20 @@ export class WorkspaceStore {
     const existing = this.tabsOf(connectionId).find((t) => t.kind === 'processes');
     if (existing) return this.activate(connectionId, existing.id);
     this.insert(connectionId, { id: newId(), kind: 'processes' });
+  }
+
+  /** Asks the search tab to search this database (the tree's menu, or a new search tab). */
+  readonly searchRequest = signal<{ connectionId: string; database: string; at: number } | null>(
+    null,
+  );
+
+  /** Search a whole database, in one tab per connection; `database` preselects one. */
+  openSearch(connectionId: string, database?: string): void {
+    this.restore(connectionId);
+    if (database) this.searchRequest.set({ connectionId, database, at: performance.now() });
+    const existing = this.tabsOf(connectionId).find((t) => t.kind === 'search');
+    if (existing) return this.activate(connectionId, existing.id);
+    this.insert(connectionId, { id: newId(), kind: 'search' });
   }
 
   /** The ER diagram of a database, in its own tab (one per database). */
@@ -377,7 +392,7 @@ export class WorkspaceStore {
       if (t?.kind === 'sql' && sqlIds.has(t.id)) {
         tabs.push({ id: t.id, kind: 'sql' });
         sqlIds.delete(t.id);
-      } else if (t?.kind === 'users' || t?.kind === 'processes') {
+      } else if (t?.kind === 'users' || t?.kind === 'processes' || t?.kind === 'search') {
         tabs.push({ id: String(t.id), kind: t.kind });
       } else if (t?.kind === 'diagram' && typeof t.database === 'string') {
         tabs.push({ id: String(t.id), kind: 'diagram', database: t.database });

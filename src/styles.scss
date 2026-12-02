@@ -3703,3 +3703,72 @@ app-process-list {
 .theme-remove {
   margin-left: 4px;
 }
+
+/* Search a whole database */
+app-db-search {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.ds-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ds-term {
+  display: flex;
+  gap: 6px;
+}
+.ds-match {
+  width: auto;
+}
+.ds-input {
+  width: 320px;
+}
+.ds-all {
+  height: 30px;
+}
+.ds-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px 16px;
+  gap: 10px;
+}
+.ds-body > .banner {
+  margin-top: 14px;
+}
+.ds-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+}
+.ds-progress progress {
+  width: 220px;
+}
+.ds-summary {
+  margin: 14px 0 0;
+  max-width: 760px;
+  line-height: 1.5;
+}
+.ds-table td:first-child {
+  font-weight: 500;
+}
+.ds-table tr.ds-table-row td {
+  border-top: 1px solid var(--border);
+}
+.ds-failed ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

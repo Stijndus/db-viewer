@@ -177,6 +177,14 @@ export class App implements OnInit {
       this.ws.openUsers(conn.id);
       return true;
     });
+    keys.handle('schema.searchDatabase', () => {
+      const conn = this.store.active();
+      if (!conn || this.store.statusOf(conn.id) !== 'connected') return false;
+      // The database of the table in view, if any.
+      const tab = this.ws.active();
+      this.ws.openSearch(conn.id, tab?.kind === 'table' ? tab.database : undefined);
+      return true;
+    });
     keys.handle('schema.processes', () => {
       const conn = this.store.active();
       if (!conn || this.store.statusOf(conn.id) !== 'connected' || conn.type === 'sqlite')

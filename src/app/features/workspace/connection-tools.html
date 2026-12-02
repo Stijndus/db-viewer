@@ -52,6 +52,33 @@
   <button
     type="button"
     class="icon-btn borderless conn-tool"
+    [title]="
+      'Zoeken in een hele database' +
+      (keys.keyLabel('schema.searchDatabase')
+        ? ' (' + keys.keyLabel('schema.searchDatabase') + ')'
+        : '')
+    "
+    aria-label="Zoeken in database"
+    (click)="searchDatabase()"
+  >
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </svg>
+  </button>
+  <button
+    type="button"
+    class="icon-btn borderless conn-tool"
     title="Tabellen van een database exporteren als SQL-script"
     aria-label="Exporteren"
     (click)="exportDatabase()"

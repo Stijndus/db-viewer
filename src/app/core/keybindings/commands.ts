@@ -60,6 +60,7 @@ export const COMMANDS: CommandInfo[] = [
   { id: 'schema.erDiagram', title: 'ER-diagram van de database', category: 'Schema' },
   { id: 'schema.users', title: 'Gebruikers beheren', category: 'Schema' },
   { id: 'schema.processes', title: 'Proceslijst', category: 'Schema' },
+  { id: 'schema.searchDatabase', title: 'Zoeken in een hele database', category: 'Schema' },
   { id: 'tree.focus', title: 'Naar de databaseboom', category: 'Schema' },
   { id: 'tree.focusFilter', title: 'Databases en tabellen filteren', category: 'Schema' },
   { id: 'tree.refresh', title: 'Schema vernieuwen', category: 'Schema' },
@@ -146,6 +147,7 @@ export const DEFAULT_BINDINGS: DefaultBinding[] = [
 
   { key: 'ctrl+p', command: 'workbench.quickOpen', when: 'connected', source: V },
   { key: 'ctrl+h', command: 'sql.history', source: D },
+  { key: 'ctrl+shift+f', command: 'schema.searchDatabase', when: 'connected', source: D },
   { key: 'ctrl+d', command: 'tree.focus', when: 'connected', source: H },
   { key: 'ctrl+e', command: 'tree.focusFilter', when: 'connected', source: H },
   { key: 'f5', command: 'tree.refresh', when: 'treeFocus || connected && !tableTab', source: H },
