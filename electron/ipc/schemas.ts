@@ -137,6 +137,7 @@ export const changeSetSchema = z
     deletes: z.array(z.object({ key: rowKey })).max(5000),
     updates: z.array(z.object({ key: rowKey, values: rowValues })).max(5000),
     inserts: z.array(z.object({ values: rowValues })).max(5000),
+    disableForeignKeys: z.boolean().optional(),
   })
   .refine((c) => c.deletes.length + c.updates.length + c.inserts.length > 0, 'Geen wijzigingen');
 

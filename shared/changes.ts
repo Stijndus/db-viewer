@@ -32,7 +32,20 @@ export interface ChangeSet {
   deletes: { key: RowKey }[];
   updates: { key: RowKey; values: RowValues }[];
   inserts: { values: RowValues }[];
+  /** MySQL/MariaDB: run with FOREIGN_KEY_CHECKS = 0 (only for this save, on its own connection). */
+  disableForeignKeys?: boolean;
 }
+
+/** Only MySQL/MariaDB can switch foreign key checks off for one connection. */
+export const CAN_DISABLE_FOREIGN_KEYS: readonly string[] = ['mysql'];
+
+/** MySQL/MariaDB error codes for a change a foreign key refused. */
+export const FOREIGN_KEY_ERRORS: ReadonlySet<string> = new Set([
+  'ER_ROW_IS_REFERENCED',
+  'ER_ROW_IS_REFERENCED_2',
+  'ER_NO_REFERENCED_ROW',
+  'ER_NO_REFERENCED_ROW_2',
+]);
 
 export interface ChangeStatement {
   kind: 'delete' | 'update' | 'insert';

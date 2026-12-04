@@ -1,3 +1,4 @@
+import { FOREIGN_KEY_ERRORS } from '../../shared/changes';
 import { ZodError } from 'zod';
 import type { DbError } from '../../shared/models';
 
@@ -256,5 +257,13 @@ export function toSqlError(err: unknown): DbError {
   }
   if (INTERRUPTED_CODES.has(known.code)) return { code: known.code, message: 'Query afgebroken.' };
   const sqlMessage = (err as { sqlMessage?: unknown })?.sqlMessage;
-  return typeof sqlMessage === 'string' ? { code: known.code, message: sqlMessage } : known;
+  if (typeof sqlMessage !== 'string') return known;
+  if (FOREIGN_KEY_ERRORS.has(known.code)) {
+    return {
+      code: known.code,
+      message: sqlMessage,
+      hint: 'Een foreign key houdt dit tegen. Pas eerst de rijen aan die ernaar verwijzen, of sla op met foreign key checks uit.',
+    };
+  }
+  return { code: known.code, message: sqlMessage };
 }

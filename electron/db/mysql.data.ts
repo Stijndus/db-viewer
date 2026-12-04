@@ -108,7 +108,10 @@ export async function applyChanges(
 ): Promise<ApplyResult> {
   const conn = await pool.getConnection();
   let broken = false;
+  const fkOff = changes.disableForeignKeys === true;
   try {
+    // Per connection: the setting goes back on below, before the connection returns to the pool.
+    if (fkOff) await conn.query('SET FOREIGN_KEY_CHECKS = 0');
     return await saveChanges(
       {
         target: () => readTarget(conn, database, table),
@@ -127,6 +130,10 @@ export async function applyChanges(
     broken = Boolean((err as { fatal?: boolean }).fatal);
     throw err;
   } finally {
+    if (fkOff && !broken) {
+      // A connection that cannot switch them back on is not reused.
+      await conn.query('SET FOREIGN_KEY_CHECKS = 1').catch(() => (broken = true));
+    }
     if (broken) conn.destroy();
     else conn.release();
   }

@@ -279,6 +279,47 @@ describe('TableData editing', () => {
     expect(el.querySelector('.dt-note')?.textContent).toContain('1 gewijzigd');
   });
 
+  it('offers to save again without foreign key checks when one refuses', async () => {
+    let refuse = true;
+    const { el, applied, edit, button, settle } = await editable({
+      applyChanges: async (_c, _d, _t, changes) =>
+        refuse
+          ? {
+              ok: false,
+              error: {
+                code: 'ER_ROW_IS_REFERENCED_2',
+                message: 'Cannot delete or update a parent row',
+                hint: 'Een foreign key houdt dit tegen.',
+              },
+            }
+          : { ok: true, data: { deleted: 0, updated: changes.updates.length, inserted: 0 } },
+    });
+    await edit(0, 1, 'x@example.com');
+    button('Opslaan').click();
+    await settle();
+    expect(applied[0]!.disableForeignKeys).toBeUndefined();
+    refuse = false;
+    button('Opnieuw met foreign key checks uit').click();
+    await settle();
+    expect(applied[1]!.disableForeignKeys).toBe(true);
+    expect(el.querySelector('.banner-error')).toBeNull();
+  });
+
+  it('saves without foreign key checks when the box is ticked, and only once', async () => {
+    const { el, applied, edit, button, settle } = await editable();
+    await edit(0, 1, 'x@example.com');
+    el.querySelector<HTMLInputElement>('.dt-fk-off input')!.click();
+    await settle();
+    button('SQL bekijken').click();
+    await settle();
+    expect(document.body.textContent).toContain('SET FOREIGN_KEY_CHECKS = 0;');
+    button('Opslaan').click();
+    await settle();
+    expect(applied[0]!.disableForeignKeys).toBe(true);
+    await edit(0, 1, 'y@example.com');
+    expect(el.querySelector<HTMLInputElement>('.dt-fk-off input')!.checked).toBe(false);
+  });
+
   it('typing the original value back removes the change', async () => {
     const { el, edit } = await editable();
     await edit(0, 1, 'x');

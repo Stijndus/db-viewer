@@ -156,6 +156,20 @@
       <span class="change-count"
         >{{ changeTotal() }} {{ changeTotal() === 1 ? 'wijziging' : 'wijzigingen' }}</span
       >
+      @if (canDisableForeignKeys()) {
+        <label
+          class="check small dt-fk-off"
+          title="Slaat op met FOREIGN_KEY_CHECKS = 0, ook als andere tabellen naar deze rijen verwijzen. Die verwijzingen kloppen daarna niet meer. Geldt alleen voor deze keer opslaan."
+        >
+          <input
+            type="checkbox"
+            [checked]="foreignKeysOff()"
+            [disabled]="saving()"
+            (change)="foreignKeysOff.set(!foreignKeysOff())"
+          />
+          Foreign key checks uit
+        </label>
+      }
       <button type="button" class="btn btn-ghost btn-sm" (click)="showSql()">SQL bekijken</button>
       <button type="button" class="btn btn-ghost btn-sm" [disabled]="saving()" (click)="discard()">
         Annuleren
@@ -195,6 +209,19 @@
     <strong>{{ e.message }}</strong>
     @if (e.hint) {
       <span class="small">{{ e.hint }}</span>
+    }
+    @if (foreignKeyRefused()) {
+      <div>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          [disabled]="saving()"
+          title="Dezelfde wijziging nog een keer, met FOREIGN_KEY_CHECKS = 0. Verwijzingen naar deze rijen kloppen daarna niet meer."
+          (click)="retryWithoutForeignKeys()"
+        >
+          Opnieuw met foreign key checks uit
+        </button>
+      </div>
     }
   </div>
 }

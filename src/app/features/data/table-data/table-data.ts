@@ -11,8 +11,10 @@ import {
   viewChild,
 } from '@angular/core';
 import {
+  CAN_DISABLE_FOREIGN_KEYS,
   changeCount,
   changeStatements,
+  FOREIGN_KEY_ERRORS,
   isSqlValue,
   type CellValue,
   type ChangeSet,
@@ -344,10 +346,52 @@ export class TableData {
     const cs = this.changeSet();
     if (!cs) return '';
     const o = this.object();
-    return changeStatements(o.database, o.name, cs, this.dialect())
-      .map((s) => s.preview + ';')
-      .join('\n');
+    const sql = changeStatements(o.database, o.name, cs, this.dialect()).map(
+      (s) => s.preview + ';',
+    );
+    return (
+      this.withForeignKeys(cs).disableForeignKeys
+        ? ['SET FOREIGN_KEY_CHECKS = 0;', ...sql, 'SET FOREIGN_KEY_CHECKS = 1;']
+        : sql
+    ).join('\n');
   });
+
+  // ── Foreign key checks off (MySQL/MariaDB) ─────────
+
+  /** Whether this connection can save with foreign key checks off. */
+  protected readonly canDisableForeignKeys = computed(() =>
+    CAN_DISABLE_FOREIGN_KEYS.includes(this.dialect()),
+  );
+  /** The box beside Opslaan: the next save runs without foreign key checks. */
+  protected readonly foreignKeysOff = signal(false);
+  /** Set for the one retry after a foreign key refused a save. */
+  private foreignKeysOffOnce = false;
+  /** What the last save attempt was, so it can be tried again without the checks. */
+  private lastAttempt: 'save' | 'auto' | 'undo' = 'save';
+  /** The save was refused by a foreign key, and trying without the checks is possible. */
+  protected readonly foreignKeyRefused = computed(() => {
+    const e = this.saveError();
+    return !!e && this.canDisableForeignKeys() && FOREIGN_KEY_ERRORS.has(e.code);
+  });
+
+  private withForeignKeys(changes: ChangeSet): ChangeSet {
+    const off =
+      this.canDisableForeignKeys() &&
+      (this.foreignKeysOffOnce || (this.foreignKeysOff() && !this.autoSave()));
+    return off ? { ...changes, disableForeignKeys: true } : changes;
+  }
+
+  /** The button in the error: the same save again, once, without foreign key checks. */
+  protected async retryWithoutForeignKeys(): Promise<void> {
+    this.foreignKeysOffOnce = true;
+    try {
+      if (this.lastAttempt === 'undo') await this.undo();
+      else if (this.lastAttempt === 'auto') await this.autoSaveNow();
+      else await this.save();
+    } finally {
+      this.foreignKeysOffOnce = false;
+    }
+  }
 
   /** The selected row: is it deleted, new, or a normal row? */
   protected readonly selectedRowMark = computed<RowMark | undefined>(() => {
@@ -728,14 +772,21 @@ export class TableData {
     const changes = this.changeSet();
     if (!changes || changeCount(changes) === 0 || this.saving()) return;
     const o = this.object();
+    this.lastAttempt = 'save';
     this.saving.set(true);
     this.saveError.set(null);
-    const result = await this.api.applyChanges(o.connectionId, o.database, o.name, changes);
+    const result = await this.api.applyChanges(
+      o.connectionId,
+      o.database,
+      o.name,
+      this.withForeignKeys(changes),
+    );
     this.saving.set(false);
     if (!result.ok) {
       this.saveError.set(result.error);
       return;
     }
+    this.foreignKeysOff.set(false);
     this.showNote(this.savedText(result.data, false));
     this.count.set({ status: 'idle' });
     await this.load();
@@ -797,9 +848,15 @@ export class TableData {
 
     const o = this.object();
     const undo = this.undoFor(pending, changes);
+    this.lastAttempt = 'auto';
     this.saving.set(true);
     this.saveError.set(null);
-    const result = await this.api.applyChanges(o.connectionId, o.database, o.name, changes);
+    const result = await this.api.applyChanges(
+      o.connectionId,
+      o.database,
+      o.name,
+      this.withForeignKeys(changes),
+    );
     this.saving.set(false);
     if (!result.ok) {
       // The change stays marked, with the message above the grid; the next save tries again.
@@ -916,9 +973,15 @@ export class TableData {
     this.canUndo.set(this.undoStack.length > 0);
     if (!entry || this.saving()) return;
     const o = this.object();
+    this.lastAttempt = 'undo';
     this.saving.set(true);
     this.saveError.set(null);
-    const result = await this.api.applyChanges(o.connectionId, o.database, o.name, entry.undo);
+    const result = await this.api.applyChanges(
+      o.connectionId,
+      o.database,
+      o.name,
+      this.withForeignKeys(entry.undo),
+    );
     this.saving.set(false);
     if (!result.ok) {
       this.saveError.set(result.error);

@@ -150,6 +150,12 @@ export async function saveChanges(
   let inTransaction = false;
   let current: ChangeStatement | null = null;
   try {
+    if (changes.disableForeignKeys && dialect !== 'mysql') {
+      throw new AppError(
+        'UNSUPPORTED',
+        'Foreign key checks uitzetten kan alleen bij MySQL en MariaDB.',
+      );
+    }
     checkTarget(await tx.target(), changes);
     await tx.begin();
     inTransaction = true;
