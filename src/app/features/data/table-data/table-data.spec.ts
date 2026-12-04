@@ -306,6 +306,13 @@ describe('TableData editing', () => {
   });
 
   it('saves without foreign key checks when the box is ticked, and only once', async () => {
+    // jsdom has no <dialog> methods; the SQL preview opens one.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
     const { el, applied, edit, button, settle } = await editable();
     await edit(0, 1, 'x@example.com');
     el.querySelector<HTMLInputElement>('.dt-fk-off input')!.click();
